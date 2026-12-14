@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
-import { Inter, Roboto_Slab } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/NavBar";
 import "./globals.css";
 
-const inter = Inter({
+// Self-hosted (latin variable fonts from Google Fonts): next/font/google fetches at build
+// time and Turbopack intermittently fails to resolve the downloaded files on Vercel.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
-const robotoSlab = Roboto_Slab({
+const robotoSlab = localFont({
+  src: "./fonts/roboto-slab-latin.woff2",
   variable: "--font-roboto-slab",
-  subsets: ["latin"],
-  weight: ["300", "400", "700"],
+  weight: "300 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
