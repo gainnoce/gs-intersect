@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FileCode2, Table2 } from "lucide-react";
 import type { DesignResult, DesignInputs, OptimizeResponse } from "@/lib/api";
 import { exportCSV, exportRScript } from "@/lib/api";
+import { formatNum } from "@/lib/utils";
 
 interface Props {
   results: DesignResult[];
@@ -52,7 +53,7 @@ export function ResultsTable({ results, optimal_IA, optimal_FA, optimal_IAs, k, 
           </Button>
           <Button
             variant="outline" size="sm"
-            onClick={() => exportCSV(results, numK)}
+            onClick={() => exportCSV(results, numK, inputs)}
             className="border-az-platinum text-az-graphite hover:text-az-mulberry hover:border-az-mulberry gap-1.5 bg-white text-xs h-7"
           >
             <Table2 className="w-3 h-3" /> Export CSV
@@ -112,7 +113,7 @@ export function ResultsTable({ results, optimal_IA, optimal_FA, optimal_IAs, k, 
                       <TableCell key={`ev-ia${j}`}  className="px-3 py-1.5 text-xs text-az-graphite">{ev}</TableCell>,
                       <TableCell key={`cv-ia${j}`}  className="px-3 py-1.5 text-xs text-az-graphite">{cv.toFixed(4)}</TableCell>,
                       <TableCell key={`ut-ia${j}`}  className={`px-3 py-1.5 text-xs ${isOpt ? "font-bold" : "text-az-graphite"}`} style={isOpt ? { color: col } : undefined}>
-                        {util.toFixed(4)}
+                        {formatNum(util)}
                       </TableCell>,
                     ];
                   })}
@@ -121,7 +122,7 @@ export function ResultsTable({ results, optimal_IA, optimal_FA, optimal_IAs, k, 
                   <TableCell className="px-3 py-1.5 text-xs text-az-graphite">{r.events_FA}</TableCell>
                   <TableCell className="px-3 py-1.5 text-xs text-az-graphite">{r.cv_FA.toFixed(4)}</TableCell>
                   <TableCell className={`px-3 py-1.5 text-xs ${isOptFA ? "text-az-navy font-bold" : "text-az-graphite"}`}>
-                    {r.utility_FA.toFixed(4)}
+                    {formatNum(r.utility_FA)}
                   </TableCell>
                 </TableRow>
               );

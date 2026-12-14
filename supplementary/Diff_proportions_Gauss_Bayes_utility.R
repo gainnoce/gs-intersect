@@ -30,8 +30,8 @@ lrp = pwr/alpha
 d0 = 0
 p = 1-alpha/2
 
-nsim1 = 50000   # high = precise Blrp
-nsim2 = 50000 # high = precise Bcv
+nsim1 = 5000 #50000   # high = precise Blrp
+nsim2 = 5000# 50000 # high = precise Bcv
 
 # Beta prior hyperparameters, common to both arms
 a = 1
@@ -56,6 +56,8 @@ if(BMC==1 | BnMC ==1){
   pos0 = rep(NA,length(pwr))
   Bcv = rep(NA,length(pwr))  # min_diff_success
  } 
+
+set.seed(1234)
 
 st = Sys.time()
 for(i in 1:length(pwr)){
@@ -100,7 +102,7 @@ for(i in 1:length(pwr)){
    		r2 = 1-pbetadiff(d0,parX=c(post_cntrl[z,1],post_cntrl[z,2]),parY =c(post_inv0[z,1],post_inv0[z,2]))
    		return(cbind(r1,r2))}) 	
    }
-   	Bcv[i] <- round(min(obs_diff[pr_sup_fp[1,] > p]) ,2) 
+   	Bcv[i] <- round(min(obs_diff[pr_sup_fp[1,] > p]) ,3) 
 	pos[i] <- round(mean(pr_sup_fp[1,] > p),2)    #is the probability of superiority at threshold "p" 
    pos0[i] <- round(mean(pr_sup_fp[2,] > p) + mean(pr_sup_fp[2,] < 1-p),2)
   }
@@ -112,7 +114,21 @@ for(i in 1:length(pwr)){
 	flush.console()
 }
 
-U1 = lrp*round(Ncv,2) # the difference btw proportions is the net benefit itself
+out = rbind(ns,pwr,round(Ncv,2),round(Bcv,2))
+row.names(out)[3] = "Fcv"
+row.names(out)[4] = "Bcv"
+print(out)
+# 5k x 5k iterations
+#      [,1]   [,2]   [,3]   [,4]  [,5]  [,6]  [,7]  [,8]  [,9]
+#ns  216.00 146.00 120.00 104.00 91.00 81.00 72.00 65.00 58.00
+#pwr   0.99   0.94   0.89   0.84  0.79  0.74  0.69  0.64  0.59
+#Fcv   0.09   0.11   0.12   0.13  0.14  0.15  0.16  0.16  0.17
+#Bcv   0.09   0.11   0.12   0.12  0.14  0.15  0.15  0.17  0.17
+
+gam = 1
+dlt = 1
+
+U1 = (lrp^gam)*(round(Ncv,2)^dlt) # the difference btw proportions is the net benefit itself
 sU1 = sort(U1,index.return=T)
 
 OCs = c(ns[U1==max(U1)],pwr[U1==max(U1)],Ncv[U1==max(U1)])
@@ -123,15 +139,15 @@ OCs = c(ns[U1==max(U1)],pwr[U1==max(U1)],Ncv[U1==max(U1)])
 
 if(BMC==1 | BnMC==1){
 Blrp = round(pos,2)/round(pos0,2)
-U1b = Blrp*round(Bcv,2) # the difference btw proportions is the net benefit itself
+U1b = (Blrp^gam)*(round(Bcv,2)^dlt) # the difference btw proportions is the net benefit itself
 sU1b = sort(U1b,index.return=T)
 
 BOCs = c(ns[U1b==max(U1b)],pwr[U1b==max(U1b)],Ncv[U1b==max(U1b)],pos[U1b==max(U1b)],pos0[U1b==max(U1b)],Bcv[U1b==max(U1b)])
+}
 
 # print(BOCs)
 # example:
 #[1] 81.0000000  0.7400000  0.1477014  0.7270000  0.0380000  0.1481481
-}
 
 dev.new()
 par(mar=c(5,5,6,3),mfrow=c(1,3))

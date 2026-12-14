@@ -176,6 +176,7 @@ export default function Home() {
                     optimal_FA={result.optimal_FA}
                     optimal_IAs={result.optimal_IAs}
                     k={result.k}
+                    weights={lastInputs!}
                   />
                 </div>
                 <OptimalCard
@@ -183,6 +184,7 @@ export default function Home() {
                   optimal_FA={result.optimal_FA}
                   optimal_IAs={result.optimal_IAs}
                   k={result.k}
+                  weights={lastInputs!}
                 />
                 <ResultsTable
                   results={result.results}

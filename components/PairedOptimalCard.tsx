@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { PairedResult, PairedInputs } from "@/lib/api";
+import { formatNum, utilityFormula, weightsLabel } from "@/lib/utils";
 
 interface Props {
   optimal_z: PairedResult;
@@ -24,6 +25,7 @@ const COLOR_Z = "#003865";
 const COLOR_T = "#1469b5";
 
 export function PairedOptimalCard({ optimal_z, optimal_t, inputs, delta }: Props) {
+  const utilLabel = `Utility (${utilityFormula(inputs)})`;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -48,7 +50,7 @@ export function PairedOptimalCard({ optimal_z, optimal_t, inputs, delta }: Props
               <StatItem label="Power"                value={`${optimal_z.power_z.toFixed(1)}%`} />
               <StatItem label="LR+ = Power / α"      value={optimal_z.lr_z.toFixed(4)} />
               <StatItem label="Min detectable Δ"     value={optimal_z.mb_z.toFixed(4)} />
-              <StatItem label="Utility (LR+ × MB)"   value={optimal_z.utility_z.toFixed(4)} />
+              <StatItem label={utilLabel}            value={formatNum(optimal_z.utility_z)} />
               <StatItem label="α"                    value={inputs.alpha} />
             </div>
           </CardContent>
@@ -74,7 +76,7 @@ export function PairedOptimalCard({ optimal_z, optimal_t, inputs, delta }: Props
               <StatItem label="Power"                value={`${optimal_t.power_t.toFixed(1)}%`} />
               <StatItem label="LR+ = Power / α"      value={optimal_t.lr_t.toFixed(4)} />
               <StatItem label="Min detectable Δ"     value={optimal_t.mb_t.toFixed(4)} />
-              <StatItem label="Utility (LR+ × MB)"   value={optimal_t.utility_t.toFixed(4)} />
+              <StatItem label={utilLabel}            value={formatNum(optimal_t.utility_t)} />
               <StatItem label="df = N − 1"               value={optimal_t.n - 1} />
             </div>
           </CardContent>
@@ -86,7 +88,8 @@ export function PairedOptimalCard({ optimal_z, optimal_t, inputs, delta }: Props
         <span className="text-az-graphite font-medium">{delta.toFixed(4)}</span> ·
         μ_D = <span className="text-az-graphite font-medium">{inputs.mu_D}</span> ·
         σ = <span className="text-az-graphite font-medium">{inputs.sigma}</span> ·
-        α = <span className="text-az-graphite font-medium">{inputs.alpha}</span>
+        α = <span className="text-az-graphite font-medium">{inputs.alpha}</span> ·{" "}
+        <span className="text-az-graphite font-medium">{weightsLabel(inputs)}</span>
       </p>
     </div>
   );

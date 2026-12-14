@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, Loader2 } from "lucide-react";
 import type { DiffProportionsInputs } from "@/lib/api";
+import { UtilityWeightsFields, isValidWeight } from "@/components/UtilityWeightsFields";
 
 interface Props {
   onRun:   (inputs: DiffProportionsInputs) => void;
@@ -37,6 +38,8 @@ export function DiffProportionsInputPanel({ onRun, loading }: Props) {
   const [alpha,     setAlpha]    = useState("0.05");
   const [n_min,     setNMin]     = useState("20");
   const [n_max,     setNMax]     = useState("200");
+  const [gam,       setGam]      = useState("1");
+  const [dlt,       setDlt]      = useState("1");
   const [submitted, setSubmitted] = useState(false);
 
   const validate = () => {
@@ -51,6 +54,8 @@ export function DiffProportionsInputPanel({ onRun, loading }: Props) {
     if (isNaN(alpV) || alpV <= 0 || alpV >= 1)                         s.add("alpha");
     if (isNaN(nmn)  || nmn < 2)                                        s.add("n_min");
     if (isNaN(nmx)  || nmx > 1000 || nmx <= nmn)                      s.add("n_max");
+    if (!isValidWeight(gam))                                           s.add("gam");
+    if (!isValidWeight(dlt))                                           s.add("dlt");
     return s;
   };
 
@@ -68,6 +73,8 @@ export function DiffProportionsInputPanel({ onRun, loading }: Props) {
       alpha: parseFloat(alpha),
       n_min: parseInt(n_min),
       n_max: parseInt(n_max),
+      gam:   Number(gam),
+      dlt:   Number(dlt),
     });
   };
 
@@ -112,6 +119,10 @@ export function DiffProportionsInputPanel({ onRun, loading }: Props) {
             </div>
           </div>
         </div>
+
+        <Separator className="bg-az-light-platinum" />
+
+        <UtilityWeightsFields gam={gam} dlt={dlt} setGam={setGam} setDlt={setDlt} invalid={invalidFields} ic={ic} />
 
         <Button
           onClick={handleRun}

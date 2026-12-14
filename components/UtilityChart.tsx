@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, ImageDown, ChevronLeft, ChevronRight } from "lucide-react";
-import type { DesignResult } from "@/lib/api";
+import type { DesignResult, UtilityWeights } from "@/lib/api";
+import { formatNum, isDefaultWeights, weightsLabel } from "@/lib/utils";
 
 const Plot = dynamic(() => import("react-plotly.js"), { ssr: false });
 
@@ -14,6 +15,7 @@ interface Props {
   optimal_FA: DesignResult;
   optimal_IAs?: DesignResult[];
   k?: number;
+  weights: UtilityWeights;
 }
 
 const IA_COLORS     = ["#6366f1", "#7c3aed", "#9333ea"] as const;
@@ -145,7 +147,8 @@ function smartTextPositions(
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type PlotlyTrace = any;
 
-export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }: Props) {
+export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k, weights }: Props) {
+  const weightsSuffix = isDefaultWeights(weights) ? "" : ` (${weightsLabel(weights)})`;
   const numK   = k ?? 2;
   const numIAs = numK - 1;
 
@@ -265,7 +268,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
 
     const exportLayout = {
       ...currentLayout,
-      title: { text: title, font: { family: "Inter, sans-serif", size: 13, color: "#1a2e44" }, x: 0.5, xanchor: "center" },
+      title: { text: title + weightsSuffix, font: { family: "Inter, sans-serif", size: 13, color: "#1a2e44" }, x: 0.5, xanchor: "center" },
       showlegend: true,
       legend: { orientation: "h", x: 0.5, xanchor: "center", y: -0.22, font: { family: "Inter, sans-serif", size: 10, color: "#3f4444" } },
       // +40 on top clears the title above the CV (xaxis2) labels; +50 on bottom fits the legend
@@ -308,7 +311,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
 
     const exportLayout = {
       ...currentLayout,
-      title: { text: exportTitle, font: { family: "Inter, sans-serif", size: 13, color: "#1a2e44" }, x: 0.5, xanchor: "center" },
+      title: { text: exportTitle + weightsSuffix, font: { family: "Inter, sans-serif", size: 13, color: "#1a2e44" }, x: 0.5, xanchor: "center" },
       showlegend: true,
       legend: { orientation: "h", x: 0.5, xanchor: "center", y: -0.18, font: { family: "Inter, sans-serif", size: 10, color: "#3f4444" } },
       margin: { ...currentLayout.margin, b: (currentLayout.margin?.b ?? 52) + 50, t: (currentLayout.margin?.t ?? 76) + 40 },
@@ -416,7 +419,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
         range: yRange,
         tickmode: "array",
         tickvals: thinned.map(r => getUtil(r)),
-        ticktext: thinned.map(r => getUtil(r).toFixed(3)),
+        ticktext: thinned.map(r => formatNum(getUtil(r), 3)),
       } as Partial<Plotly.LayoutAxis>,
       yaxis2: (() => {
         // Ascending branch only: power ≤ optimal power, so labels read monotonically upward
@@ -488,7 +491,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
       textposition,
       textfont: { color, size: 9.5, family: "Inter, sans-serif" },
       cliponaxis: false,
-      hovertemplate: `<b>${label}</b><br>Power: ${power}%<br>CV: ${cv}<br>Utility: %{y:.4f}<extra></extra>`,
+      hovertemplate: `<b>${label}</b><br>Power: ${power}%<br>CV: ${cv}<br>Utility: %{y:.5~g}<extra></extra>`,
       showlegend: false, xaxis: "x", yaxis: "y",
     };
   };
@@ -516,7 +519,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
         x: st.events, y: st.utils, type: "scatter", mode: "lines+markers",
         line: { color, width: 2.5 }, marker: { color, size: 6 },
         text: powerLbls, customdata: results.map(r => r.ia_stages?.[j]?.cv ?? r.cv_IA),
-        hovertemplate: "<b>Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.4f}<extra></extra>",
+        hovertemplate: "<b>Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.5~g}<extra></extra>",
         showlegend: false, xaxis: "x", yaxis: "y",
       },
       {
@@ -558,7 +561,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
       x: eventsFA, y: utilFA, type: "scatter", mode: "lines+markers",
       line: { color: FA_COLOR, width: 2.5, dash: "dot" }, marker: { color: FA_COLOR, size: 6 },
       text: powerLbls, customdata: results.map(r => r.cv_FA),
-      hovertemplate: "<b>Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.4f}<extra></extra>",
+      hovertemplate: "<b>Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.5~g}<extra></extra>",
       showlegend: false, xaxis: "x", yaxis: "y",
     },
     {
@@ -600,7 +603,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
           visible: vis[j] ? true : "legendonly",
           line: { color: col, width: 2.5 }, marker: { color: col, size: 6 },
           text: powerLbls, customdata: results.map(r => r.ia_stages?.[j]?.cv ?? r.cv_IA),
-          hovertemplate: `<b>${label} Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.4f}<extra></extra>`,
+          hovertemplate: `<b>${label} Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.5~g}<extra></extra>`,
           showlegend: false, xaxis: "x", yaxis: "y",
         },
         { ...optStar(st.optEv, st.optUt, st.optCv, st.optIAPow, optCol, `Optimal ${label}`, xRange, overlayTextPos[j]), visible: vis[j] ? true : "legendonly" },
@@ -611,7 +614,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
       visible: vis[numIAs] ? true : "legendonly",
       line: { color: FA_COLOR, width: 2.5, dash: "dot" }, marker: { color: FA_COLOR, size: 6 },
       text: powerLbls, customdata: results.map(r => r.cv_FA),
-      hovertemplate: "<b>FA Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.4f}<extra></extra>",
+      hovertemplate: "<b>FA Power: %{text}</b><br>Events: %{x}<br>CV: %{customdata:.4f}<br>Utility: %{y:.5~g}<extra></extra>",
       showlegend: false, xaxis: "x", yaxis: "y",
     },
     { ...optStar(optimal_FA.events_FA, optimal_FA.utility_FA, optimal_FA.cv_FA.toFixed(3), optimal_FA.power, FA_OPT_COLOR, "Optimal FA", xRange, overlayTextPos[numIAs]), visible: vis[numIAs] ? true : "legendonly" },
@@ -664,7 +667,7 @@ export function UtilityChart({ results, optimal_IA, optimal_FA, optimal_IAs, k }
             range: yRangeAll,
             tickmode: "array" as const,
             tickvals: overlayAllGreedy,
-            ticktext: overlayAllGreedy.map(u => u.toFixed(3)),
+            ticktext: overlayAllGreedy.map(u => formatNum(u, 3)),
           }),
     };
     const base: Partial<Plotly.Layout> = {

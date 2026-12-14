@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Table2 } from "lucide-react";
 import type { PairedResult, PairedInputs } from "@/lib/api";
 import { exportPairedCSV } from "@/lib/api";
+import { formatNum } from "@/lib/utils";
 
 const COLOR_Z = "#003865";
 const COLOR_T = "#1469b5";
@@ -18,7 +19,7 @@ interface Props {
 
 const thClass = "text-[10px] text-az-graphite font-semibold uppercase tracking-wide px-3 py-2 whitespace-nowrap";
 
-export function PairedResultsTable({ results, optimal_z, optimal_t }: Props) {
+export function PairedResultsTable({ results, optimal_z, optimal_t, inputs }: Props) {
   const headers = [
     "N",
     "Power Z %", "Power T %",
@@ -35,7 +36,7 @@ export function PairedResultsTable({ results, optimal_z, optimal_t }: Props) {
         </h3>
         <Button
           variant="outline" size="sm"
-          onClick={() => exportPairedCSV(results)}
+          onClick={() => exportPairedCSV(results, inputs)}
           className="border-az-platinum text-az-graphite hover:text-az-mulberry hover:border-az-mulberry gap-1.5 bg-white text-xs h-7"
         >
           <Table2 className="w-3 h-3" /> Export CSV
@@ -80,13 +81,13 @@ export function PairedResultsTable({ results, optimal_z, optimal_t }: Props) {
                   {/* Power Z % */}
                   <TableCell className={`px-3 py-1.5 text-xs ${isOptZ ? "font-bold" : "text-az-graphite"}`}
                     style={isOptZ ? { color: COLOR_Z } : undefined}>
-                    {(r.power_z * 100).toFixed(1)}%
+                    {r.power_z.toFixed(1)}%
                   </TableCell>
 
                   {/* Power T % */}
                   <TableCell className={`px-3 py-1.5 text-xs ${isOptT ? "font-bold" : "text-az-graphite"}`}
                     style={isOptT ? { color: COLOR_T } : undefined}>
-                    {(r.power_t * 100).toFixed(1)}%
+                    {r.power_t.toFixed(1)}%
                   </TableCell>
 
                   {/* LR+ Z */}
@@ -116,13 +117,13 @@ export function PairedResultsTable({ results, optimal_z, optimal_t }: Props) {
                   {/* Utility Z */}
                   <TableCell className={`px-3 py-1.5 text-xs ${isOptZ ? "font-bold" : "text-az-graphite"}`}
                     style={isOptZ ? { color: COLOR_Z } : undefined}>
-                    {r.utility_z.toFixed(4)}
+                    {formatNum(r.utility_z)}
                   </TableCell>
 
                   {/* Utility T */}
                   <TableCell className={`px-3 py-1.5 text-xs ${isOptT ? "font-bold" : "text-az-graphite"}`}
                     style={isOptT ? { color: COLOR_T } : undefined}>
-                    {r.utility_t.toFixed(4)}
+                    {formatNum(r.utility_t)}
                   </TableCell>
                 </TableRow>
               );

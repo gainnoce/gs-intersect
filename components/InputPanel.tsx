@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, Loader2 } from "lucide-react";
 import type { DesignInputs } from "@/lib/api";
+import { UtilityWeightsFields, isValidWeight } from "@/components/UtilityWeightsFields";
 
 const SPENDING_FUNCTIONS = [
   { value: "sfLDOF", label: "O'Brien-Fleming (OBF)" },
@@ -58,6 +59,8 @@ export function InputPanel({ onRun, loading, initialValues }: Props) {
   const [R,      setR]      = useState("2, 2, 2, 12");
   const [sfu,    setSfu]    = useState("sfLDOF");
   const [sfl,    setSfl]    = useState("sfLDOF");
+  const [gam,    setGam]    = useState("1");
+  const [dlt,    setDlt]    = useState("1");
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -73,6 +76,8 @@ export function InputPanel({ onRun, loading, initialValues }: Props) {
     if (initialValues.R       !== undefined) setR(initialValues.R.join(", "));
     if (initialValues.sfu     !== undefined) setSfu(initialValues.sfu);
     if (initialValues.sfl     !== undefined) setSfl(initialValues.sfl);
+    if (initialValues.gam     !== undefined) setGam(String(initialValues.gam));
+    if (initialValues.dlt     !== undefined) setDlt(String(initialValues.dlt));
   }, [initialValues]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -105,6 +110,8 @@ export function InputPanel({ onRun, loading, initialValues }: Props) {
     if (isNaN(mfp) || mfp <= 0)                                                s.add("minfup");
     if (ga.length === 0 || ga.some(v => v <= 0))                               s.add("gamma");
     if (ra.length === 0 || ra.length !== ga.length || ra.some(v => v <= 0))   s.add("R");
+    if (!isValidWeight(gam))                                                   s.add("gam");
+    if (!isValidWeight(dlt))                                                   s.add("dlt");
     return s;
   };
 
@@ -130,11 +137,12 @@ export function InputPanel({ onRun, loading, initialValues }: Props) {
       !isNaN(etv) && etv >= 0 &&
       !isNaN(mfp) && mfp > 0 &&
       ga.length > 0 && ga.every(v => v > 0) &&
-      ra.length > 0 && ra.length === ga.length && ra.every(v => v > 0)
+      ra.length > 0 && ra.length === ga.length && ra.every(v => v > 0) &&
+      isValidWeight(gam) && isValidWeight(dlt)
     );
     if (!valid) return;
 
-    onRun({ k: kNum, alpha: alp, timing: ta, hr: hrv, medianC: med, eta: etv, minfup: mfp, gamma: ga, R: ra, sfu, sfl });
+    onRun({ k: kNum, alpha: alp, timing: ta, hr: hrv, medianC: med, eta: etv, minfup: mfp, gamma: ga, R: ra, sfu, sfl, gam: Number(gam), dlt: Number(dlt) });
   };
 
   const inputClass  = "bg-white border-az-platinum text-az-graphite text-xs h-8 focus:border-az-mulberry focus:ring-az-mulberry/20 placeholder:text-az-platinum";
@@ -217,11 +225,11 @@ export function InputPanel({ onRun, loading, initialValues }: Props) {
         <div className="space-y-3">
           <p className="text-[10px] uppercase tracking-widest text-az-platinum font-semibold">Enrollment</p>
           <div className="space-y-1.5">
-            <FieldLabel label="Enrollment rates (γ)" tooltip="Piecewise enrollment rates (patients/time unit), comma-separated." error={invalidFields.has("gamma")} />
+            <FieldLabel label="Enrollment rates" tooltip="Piecewise enrollment rates (patients/time unit), comma-separated. Passed to gsSurv as gamma — unrelated to the utility power weight γ below." error={invalidFields.has("gamma")} />
             <Input value={gamma} onChange={(e) => setGamma(e.target.value)} className={ic("gamma")} placeholder="2.5, 5, 7.5, 10" />
           </div>
           <div className="space-y-1.5">
-            <FieldLabel label="Enrollment durations (R)" tooltip="Duration of each enrollment period, comma-separated. Must match the number of γ values." error={invalidFields.has("R")} />
+            <FieldLabel label="Enrollment durations (R)" tooltip="Duration of each enrollment period, comma-separated. Must match the number of enrollment rates." error={invalidFields.has("R")} />
             <Input value={R} onChange={(e) => setR(e.target.value)} className={ic("R")} placeholder="2, 2, 2, 12" />
           </div>
         </div>
@@ -261,6 +269,10 @@ export function InputPanel({ onRun, loading, initialValues }: Props) {
             </Select>
           </div>
         </div>
+
+        <Separator className="bg-az-light-platinum" />
+
+        <UtilityWeightsFields gam={gam} dlt={dlt} setGam={setGam} setDlt={setDlt} invalid={invalidFields} ic={ic} />
 
         <Button
           onClick={handleRun}

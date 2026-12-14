@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, Loader2, AlertTriangle } from "lucide-react";
 import type { SimonInputs } from "@/lib/api";
+import { Separator } from "@/components/ui/separator";
+import { UtilityWeightsFields, isValidWeight } from "@/components/UtilityWeightsFields";
 
 interface Props {
   onRun:          (inputs: SimonInputs) => void;
@@ -38,6 +40,8 @@ export function SimonInputPanel({ onRun, loading, initialValues }: Props) {
   const [pa,        setPa]        = useState("0.50");
   const [ep1,       setEp1]       = useState("0.05");
   const [nmax,      setNmax]      = useState("150");
+  const [gam,       setGam]       = useState("1");
+  const [dlt,       setDlt]       = useState("1");
   const [submitted, setSubmitted] = useState(false);
 
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -47,6 +51,8 @@ export function SimonInputPanel({ onRun, loading, initialValues }: Props) {
     if (initialValues.pa   !== undefined) setPa(String(initialValues.pa));
     if (initialValues.ep1  !== undefined) setEp1(String(initialValues.ep1));
     if (initialValues.nmax !== undefined) setNmax(String(initialValues.nmax));
+    if (initialValues.gam  !== undefined) setGam(String(initialValues.gam));
+    if (initialValues.dlt  !== undefined) setDlt(String(initialValues.dlt));
   }, [initialValues]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -63,8 +69,10 @@ export function SimonInputPanel({ onRun, loading, initialValues }: Props) {
     if (!isNaN(puV) && !isNaN(paV) && paV <= puV)              s.add("pa");
     if (isNaN(ep1V) || ep1V < 0.01 || ep1V > 0.20)            s.add("ep1");
     if (isNaN(nmV)  || nmV  < 10   || nmV  > 1000)            s.add("nmax");
+    if (!isValidWeight(gam))                                   s.add("gam");
+    if (!isValidWeight(dlt))                                   s.add("dlt");
     return s;
-  }, [submitted, pu, pa, ep1, nmax]);
+  }, [submitted, pu, pa, ep1, nmax, gam, dlt]);
 
   const puV_live  = parseFloat(pu);
   const paV_live  = parseFloat(pa);
@@ -81,10 +89,11 @@ export function SimonInputPanel({ onRun, loading, initialValues }: Props) {
       !isNaN(puV)  && puV  > 0 && puV < 1 &&
       !isNaN(paV)  && paV  > puV && paV < 1 &&
       !isNaN(ep1V) && ep1V >= 0.01 && ep1V <= 0.20 &&
-      !isNaN(nmV)  && nmV  >= 10  && nmV  <= 1000;
+      !isNaN(nmV)  && nmV  >= 10  && nmV  <= 1000 &&
+      isValidWeight(gam) && isValidWeight(dlt);
 
     if (!valid) return;
-    onRun({ pu: puV, pa: paV, ep1: ep1V, nmax: nmV });
+    onRun({ pu: puV, pa: paV, ep1: ep1V, nmax: nmV, gam: Number(gam), dlt: Number(dlt) });
   };
 
   const inputClass = "bg-white border-az-platinum text-az-graphite text-xs h-8 focus:border-az-mulberry focus:ring-az-mulberry/20 placeholder:text-az-platinum";
@@ -166,6 +175,10 @@ export function SimonInputPanel({ onRun, loading, initialValues }: Props) {
             placeholder="150"
           />
         </div>
+
+        <Separator className="bg-az-light-platinum" />
+
+        <UtilityWeightsFields gam={gam} dlt={dlt} setGam={setGam} setDlt={setDlt} invalid={invalidFields} ic={ic} />
 
         <Button
           type="button"

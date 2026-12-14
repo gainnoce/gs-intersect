@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, ImageDown } from "lucide-react";
 import type { SimonResult, SimonInputs } from "@/lib/api";
+import { formatNum, isDefaultWeights, weightsLabel } from "@/lib/utils";
 
 const Plot = dynamic(() => import("react-plotly.js"), { ssr: false });
 
@@ -123,7 +124,7 @@ export function SimonChart({ results, optimal, inputs }: Props) {
         "CV_FA: %{customdata[3]:.4f}<br>" +
         "EN₀: %{customdata[4]:.1f}<br>" +
         "P(stop|H₀): %{customdata[5]:.2%}<br>" +
-        "Utility: %{y:.4f}" +
+        "Utility: %{y:.5~g}" +
         "<extra></extra>",
       showlegend: false, xaxis: "x", yaxis: "y",
     },
@@ -172,7 +173,7 @@ export function SimonChart({ results, optimal, inputs }: Props) {
       range: yRange,
       tickmode: "array",
       tickvals: thinned.map(r => r.utility),
-      ticktext: thinned.map(r => r.utility.toFixed(3)),
+      ticktext: thinned.map(r => formatNum(r.utility, 3)),
     },
     yaxis2: {
       overlaying: "y", side: "right",
@@ -217,7 +218,8 @@ export function SimonChart({ results, optimal, inputs }: Props) {
     const currentData   = divAny.data   ?? [];
     const currentLayout = divAny.layout ?? {};
 
-    const title = `Simon 2-Stage · H₀: ${(inputs.pu * 100).toFixed(0)}% · H₁: ${(inputs.pa * 100).toFixed(0)}% · α = ${(inputs.ep1 * 100).toFixed(0)}%`;
+    const title = `Simon 2-Stage · H₀: ${(inputs.pu * 100).toFixed(0)}% · H₁: ${(inputs.pa * 100).toFixed(0)}% · α = ${(inputs.ep1 * 100).toFixed(0)}%` +
+      (isDefaultWeights(inputs) ? "" : ` · ${weightsLabel(inputs)}`);
 
     // Label the solid vline in the legend for the export
     const exportData = currentData.map((trace: Record<string, unknown>) => {

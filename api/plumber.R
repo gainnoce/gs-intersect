@@ -10,6 +10,7 @@ function() list(status = "ok")
 
 #* Paired Z/T test design utility
 #* @post /paired
+#* @serializer json list(digits = NA)
 function(req) {
   body <- jsonlite::fromJSON(req$postBody)
 
@@ -18,6 +19,7 @@ function(req) {
   alpha <- as.numeric(body$alpha %||% 0.05)
   n_min <- as.integer(body$n_min %||% 5)
   n_max <- as.integer(body$n_max %||% 100)
+  w     <- parse_utility_weights(body)
 
   if (n_min < 2)      n_min <- 2L
   if (n_max > 500)    n_max <- 500L
@@ -47,8 +49,8 @@ function(req) {
       lr_t      = round(lr_t,   4),
       mb_z      = round(mb_z,   4),
       mb_t      = round(mb_t,   4),
-      utility_z = round(lr_z * mb_z, 4),
-      utility_t = round(lr_t * mb_t, 4)
+      utility_z = design_utility(lr_z, mb_z, w),
+      utility_t = design_utility(lr_t, mb_t, w)
     )
   })
 
@@ -78,6 +80,7 @@ function(req, res) {
 
 #* Run GS utility optimization
 #* @post /optimize
+#* @serializer json list(digits = NA)
 function(req) {
   body <- jsonlite::fromJSON(req$postBody)
 
@@ -88,10 +91,11 @@ function(req) {
   medianC  <- as.numeric(body$medianC %||% 12)
   eta      <- as.numeric(body$eta %||% 0.05)
   minfup   <- as.numeric(body$minfup %||% 24)
-  gamma    <- as.numeric(body$gamma %||% c(2.5, 5, 7.5, 10))
+  gamma    <- as.numeric(body$gamma %||% c(2.5, 5, 7.5, 10))   # gsSurv enrolment rates, not the utility exponent
   R        <- as.numeric(body$R %||% c(2, 2, 2, 12))
   sfu_name <- body$sfu %||% "sfLDOF"
   sfl_name <- body$sfl %||% "sfLDOF"
+  w        <- parse_utility_weights(body)
 
   sfu <- get(sfu_name)
   sfl <- get(sfl_name)
@@ -155,14 +159,14 @@ function(req) {
 
         calpha_j  <- 2 * fp_j
         lr_j      <- cpwr_j / calpha_j
-        utility_j <- (1 - cv_j) * lr_j
+        utility_j <- design_utility(lr_j, 1 - cv_j, w)
         r01m_j    <- (1 - calpha_j) / (1 - cpwr_j)
         maturity_j <- round(ne_j / N_total, 4)
 
         all_stages[[j]] <- list(
           events   = ne_j,
           cv       = round(cv_j, 4),
-          utility  = round(utility_j, 4),
+          utility  = utility_j,
           fp       = round(fp_j, 6),
           alpha    = round(calpha_j, 6),
           power    = round(cpwr_j * 100, 1),
@@ -224,6 +228,7 @@ function(req) {
 
 #* Simon 2-stage design optimization
 #* @post /simon
+#* @serializer json list(digits = NA)
 function(req) {
   body <- jsonlite::fromJSON(req$postBody)
 
@@ -231,6 +236,7 @@ function(req) {
   pa   <- as.numeric(body$pa   %||% 0.50)
   ep1  <- as.numeric(body$ep1  %||% 0.10)
   nmax <- as.integer(body$nmax %||% 150)
+  w    <- parse_utility_weights(body)
 
   ep2_seq <- c(0.01, 0.05, seq(0.1, 0.5, 0.01))   # 43 power levels matching Fabio's sweep
   lep2 <- length(ep2_seq)
@@ -264,8 +270,8 @@ function(req) {
       cv_ia_opt     <- r1_opt / n1_opt
       cv_fa_opt     <- r_opt  / n_opt
       cv_fa_mmx     <- r_mmx  / n_mmx
-      utility_opt   <- plr * (cv_fa_opt - pu)
-      utility_mmx   <- plr * (cv_fa_mmx - pu)
+      utility_opt   <- design_utility(plr, cv_fa_opt - pu, w)
+      utility_mmx   <- design_utility(plr, cv_fa_mmx - pu, w)
       p_early_stop  <- pbinom(r1_opt, n1_opt, pu)
 
       results[[j]] <- list(
@@ -276,12 +282,12 @@ function(req) {
         cv_fa           = round(cv_fa_opt,    4),
         en0             = round(en0_opt,      2),
         p_early_stop    = round(p_early_stop, 4),
-        utility         = round(utility_opt,  4),
+        utility         = utility_opt,
         minimax_r1      = as.integer(r1_mmx),  minimax_n1  = as.integer(n1_mmx),
         minimax_r       = as.integer(r_mmx),   minimax_n   = as.integer(n_mmx),
         minimax_cv_ia   = round(r1_mmx / n1_mmx, 4),
         minimax_cv_fa   = round(cv_fa_mmx,        4),
-        minimax_utility = round(utility_mmx,       4)
+        minimax_utility = utility_mmx
       )
     }, error = function(e) {
       results[[j]] <<- NULL
@@ -309,6 +315,7 @@ function(req) {
 
 #* Difference between proportions design utility (Gaussian approximation)
 #* @post /diff-proportions
+#* @serializer json list(digits = NA)
 function(req) {
   body <- jsonlite::fromJSON(req$postBody)
 
@@ -317,6 +324,7 @@ function(req) {
   alpha <- as.numeric(body$alpha %||% 0.05)
   n_min <- as.integer(body$n_min %||% 20L)
   n_max <- as.integer(body$n_max %||% 200L)
+  w     <- parse_utility_weights(body)
 
   if (n_min < 2)      n_min <- 2L
   if (n_max > 1000)   n_max <- 1000L
@@ -332,13 +340,12 @@ function(req) {
       power   <- pnorm(delta / sigma - z_crit) + pnorm(-delta / sigma - z_crit)
       mb      <- z_crit * sigma
       lr      <- power / alpha
-      utility <- lr * mb
       list(
         n       = n,
         power   = round(power * 100, 2),
         lr      = round(lr,      4),
         mb      = round(mb,      4),
-        utility = round(utility, 4)
+        utility = design_utility(lr, mb, w)
       )
     }, error = function(e) NULL)
   })
@@ -357,3 +364,20 @@ function(req) {
 }
 
 `%||%` <- function(a, b) if (!is.null(a)) a else b
+
+# gam/dlt are the paper's γ/δ exponents in U = PLR^γ × MB^δ (named to avoid
+# clashing with gsSurv's `gamma` enrolment rates and the response's `delta` effect size).
+parse_utility_weights <- function(body) {
+  gam <- as.numeric(body$gam %||% 1)
+  dlt <- as.numeric(body$dlt %||% 1)
+  if (length(gam) != 1 || length(dlt) != 1 ||
+      !is.finite(gam) || !is.finite(dlt) || gam <= 0 || dlt <= 0) {
+    stop("Utility weights gam and dlt must be positive numbers")
+  }
+  list(gam = gam, dlt = dlt)
+}
+
+# signif rather than round(, 4): large dlt makes utilities tiny, and 4-dp rounding
+# would collapse them into ties that which.max resolves arbitrarily. The endpoints'
+# json serializer uses digits = NA so these survive serialisation (jsonlite defaults to 4 dp).
+design_utility <- function(plr, mb, w) signif(plr^w$gam * mb^w$dlt, 6)

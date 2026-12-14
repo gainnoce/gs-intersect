@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { DesignResult } from "@/lib/api";
+import type { DesignResult, UtilityWeights } from "@/lib/api";
+import { formatNum, utilityFormula, weightsLabel } from "@/lib/utils";
 
 // Colors per IA stage (index 0 = IA1, 1 = IA2, 2 = IA3)
 const IA_COLORS = ["#6366f1", "#7c3aed", "#9333ea"];
@@ -13,6 +14,7 @@ interface Props {
   optimal_FA: DesignResult;
   optimal_IAs?: DesignResult[];
   k?: number;
+  weights: UtilityWeights;
 }
 
 function StatItem({ label, value }: { label: string; value: string | number }) {
@@ -24,7 +26,7 @@ function StatItem({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function OptimalCard({ optimal_IA, optimal_FA, optimal_IAs, k }: Props) {
+export function OptimalCard({ optimal_IA, optimal_FA, optimal_IAs, k, weights }: Props) {
   const numK = k ?? 2;
   const numIAs = numK - 1;
 
@@ -41,47 +43,54 @@ export function OptimalCard({ optimal_IA, optimal_FA, optimal_IAs, k }: Props) {
   });
 
   return (
-    <div className={`grid grid-cols-1 gap-4 ${iaCards.length > 1 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-      {iaCards.map(({ opt, events, cv, util, color, label, j }) => (
-        <Card key={j} className={`bg-white shadow-sm ${IA_BORDER[j % IA_BORDER.length]}`}>
+    <div className="space-y-3">
+      <div className={`grid grid-cols-1 gap-4 ${iaCards.length > 1 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        {iaCards.map(({ opt, events, cv, util, color, label, j }) => (
+          <Card key={j} className={`bg-white shadow-sm ${IA_BORDER[j % IA_BORDER.length]}`}>
+            <CardHeader className="pb-3 border-b border-az-light-platinum">
+              <CardTitle
+                className={`text-sm font-semibold flex items-center gap-2 ${IA_LABEL_COLORS[j % IA_LABEL_COLORS.length]}`}
+                style={{ fontFamily: "var(--font-heading)" }}
+              >
+                <span className="w-2 h-2 rounded-full inline-block flex-shrink-0" style={{ background: color }} />
+                {label}
+                <Badge className={`ml-auto text-xs font-medium border ${IA_BADGE_BG[j % IA_BADGE_BG.length]}`}>
+                  {opt.power}% power
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-4 pt-4">
+              <StatItem label="Total N"          value={opt.N.toLocaleString()} />
+              <StatItem label={`Events at IA${numIAs > 1 ? ` ${j + 1}` : ""}`} value={events} />
+              <StatItem label="Critical Value"   value={cv.toFixed(4)} />
+              <StatItem label="Utility Score"    value={formatNum(util)} />
+            </CardContent>
+          </Card>
+        ))}
+
+        <Card className="bg-white border-az-navy/30 shadow-sm">
           <CardHeader className="pb-3 border-b border-az-light-platinum">
-            <CardTitle
-              className={`text-sm font-semibold flex items-center gap-2 ${IA_LABEL_COLORS[j % IA_LABEL_COLORS.length]}`}
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              <span className="w-2 h-2 rounded-full inline-block flex-shrink-0" style={{ background: color }} />
-              {label}
-              <Badge className={`ml-auto text-xs font-medium border ${IA_BADGE_BG[j % IA_BADGE_BG.length]}`}>
-                {opt.power}% power
+            <CardTitle className="text-sm font-semibold text-az-navy flex items-center gap-2" style={{ fontFamily: "var(--font-heading)" }}>
+              <span className="w-2 h-2 rounded-full bg-az-navy inline-block" />
+              Optimal — Final Analysis
+              <Badge className="ml-auto bg-az-navy/10 text-az-navy border-az-navy/30 text-xs font-medium">
+                {optimal_FA.power}% power
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4 pt-4">
-            <StatItem label="Total N"          value={opt.N.toLocaleString()} />
-            <StatItem label={`Events at IA${numIAs > 1 ? ` ${j + 1}` : ""}`} value={events} />
-            <StatItem label="Critical Value"   value={cv.toFixed(4)} />
-            <StatItem label="Utility Score"    value={util.toFixed(4)} />
+            <StatItem label="Total N"       value={optimal_FA.N.toLocaleString()} />
+            <StatItem label="Events at FA"  value={optimal_FA.events_FA} />
+            <StatItem label="Critical Value" value={optimal_FA.cv_FA.toFixed(4)} />
+            <StatItem label="Utility Score" value={formatNum(optimal_FA.utility_FA)} />
           </CardContent>
         </Card>
-      ))}
+      </div>
 
-      <Card className="bg-white border-az-navy/30 shadow-sm">
-        <CardHeader className="pb-3 border-b border-az-light-platinum">
-          <CardTitle className="text-sm font-semibold text-az-navy flex items-center gap-2" style={{ fontFamily: "var(--font-heading)" }}>
-            <span className="w-2 h-2 rounded-full bg-az-navy inline-block" />
-            Optimal — Final Analysis
-            <Badge className="ml-auto bg-az-navy/10 text-az-navy border-az-navy/30 text-xs font-medium">
-              {optimal_FA.power}% power
-            </Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-4 pt-4">
-          <StatItem label="Total N"       value={optimal_FA.N.toLocaleString()} />
-          <StatItem label="Events at FA"  value={optimal_FA.events_FA} />
-          <StatItem label="Critical Value" value={optimal_FA.cv_FA.toFixed(4)} />
-          <StatItem label="Utility Score" value={optimal_FA.utility_FA.toFixed(4)} />
-        </CardContent>
-      </Card>
+      <p className="text-[11px] text-az-platinum text-center leading-relaxed">
+        Utility = <span className="text-az-graphite font-medium">{utilityFormula(weights, "LR(+)", "(1 − CV)")}</span> ·{" "}
+        <span className="text-az-graphite font-medium">{weightsLabel(weights)}</span>
+      </p>
     </div>
   );
 }

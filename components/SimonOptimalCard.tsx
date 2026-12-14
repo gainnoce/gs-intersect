@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { SimonResult, SimonInputs } from "@/lib/api";
+import { formatNum, utilityFormula, weightsLabel } from "@/lib/utils";
 
 interface Props {
   optimal: SimonResult;
@@ -81,7 +82,7 @@ export function SimonOptimalCard({ optimal, inputs }: Props) {
               <StatItem label="Declare if > r" value={optimal.r} />
               <StatItem label="Critical Value" value={optimal.cv_fa.toFixed(4)} />
               <StatItem label="EN₀"            value={optimal.en0.toFixed(1)} />
-              <StatItem label="Utility Score"  value={optimal.utility.toFixed(4)} />
+              <StatItem label="Utility Score"  value={formatNum(optimal.utility)} />
               <StatItem label="α"              value={inputs.ep1} />
             </div>
           </CardContent>
@@ -94,6 +95,9 @@ export function SimonOptimalCard({ optimal, inputs }: Props) {
         α = <span className="text-az-graphite font-medium">{inputs.ep1}</span> ·
         EN₀ = <span className="text-az-graphite font-medium">{optimal.en0.toFixed(1)}</span> ·
         P(stop&nbsp;early&nbsp;|&nbsp;H₀) = <span className="text-az-graphite font-medium">{(optimal.p_early_stop * 100).toFixed(1)}%</span>
+        <br />
+        Utility = <span className="text-az-graphite font-medium">{utilityFormula(inputs, "LR(+)", "(CV_FA − H₀ rate)")}</span> ·{" "}
+        <span className="text-az-graphite font-medium">{weightsLabel(inputs)}</span>
       </p>
     </div>
   );

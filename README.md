@@ -11,12 +11,14 @@ Open-source tool for clinical trial design optimisation. Two interactive tools �
 ### GS Design (`/`)
 Group Sequential survival trial design using the `gsDesign` R package. Sweeps 11 power levels (50–99%) and computes utility at each interim and final analysis. Supports k=2, 3, or 4 analyses with configurable spending functions (O'Brien-Fleming, Pocock, custom).
 
-**Utility:** `U = (1 − CV) × LR(+)` where `LR(+) = cumulative_power / alpha_spent`
+**Utility:** `U = LR(+)^γ × (1 − CV)^δ` where `LR(+) = cumulative_power / alpha_spent`
 
 ### Simon 2-Stage (`/simon`)
 Simon 2-stage binary endpoint design using the `clinfun` R package. Sweeps 43 power levels (50–99% at 1% resolution) and finds the optimal and minimax designs at each level.
 
-**Utility:** `U = LR(+) × (CV_FA − p₀)` where `LR(+) = power / α`
+**Utility:** `U = LR(+)^γ × (CV_FA − p₀)^δ` where `LR(+) = power / α`
+
+On every tab, the weights γ (on LR(+)) and δ (on the minimum detectable benefit) default to 1, as in the paper, and can be changed in the "Utility Weights" inputs.
 
 ---
 

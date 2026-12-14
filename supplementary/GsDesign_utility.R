@@ -6,7 +6,7 @@
 #
 # when: V1.0, February 13th 2026
 #
-# what for: AZ collaboration with Prof. Christina Yap
+# what for: collaboration with Prof. Christina Yap
 #
 ########################################################################################
 
@@ -16,7 +16,7 @@ library(gsDesign)
 ########### GS design with survival endpoint ##################################################################
 k=2
 test.type <- 4              # See gsDesign() help for description of boundary types
-timing <- c(0.7)            # Timing (information fraction) at interim analyses
+timing <- c(0.8)            # Timing (information fraction) at interim analyses
 gamma <- c(2.5, 5, 7.5, 10) # Enrollment rate (normally will be inflated to achieve power)
 R <- c(2, 2, 2, 12)         # Relative enrollment rates by time period
 # Interval durations for piecewise hazard rate approximation
@@ -47,6 +47,10 @@ Ne_IA = rep(NA,lpwr)      # required IA maturity (n.events)
 Ne_FA = rep(NA,lpwr)      # required FA maturity (n.events)
 cv_IA = rep(NA,lpwr)
 cv_FA = rep(NA,lpwr)
+
+gam = 1
+dlt = 1
+
 for(i in 1:lpwr){
 	x <- gsSurv(k = k, test.type = test.type, alpha = fp_ph3/2,   # 1-sided Type I error Ph3 study 
   	beta = 1 - pwr_ph3s[i], 						   # Type 2 error (1 - targeted cumulative power) Ph3 study
@@ -67,8 +71,8 @@ for(i in 1:lpwr){
 	r10p_ph3 = cpwr_IA_FA_ph3/calpha_spent
 	r01m_ph3 = (1-calpha_spent)/(1-cpwr_IA_FA_ph3)
 
-	U1s[i,] = (1-cv_IA_FA_ph3)*r10p_ph3 
-
+	U1s[i,] = ((1-cv_IA_FA_ph3)^dlt)*(r10p_ph3^gam) 
+	
       Ns[i] = round(N_ph3_total)
 	Ne_IA[i] = round(Ns[i]*mat_ph3_IA_FA[1])
 	Ne_FA[i] = round(Ns[i]*mat_ph3_IA_FA[2])
@@ -79,10 +83,8 @@ for(i in 1:lpwr){
 wM_IA_1 = which(U1s[,1]==max(U1s[,1]))
 wM_FA_1 = which(U1s[,2]==max(U1s[,2]))
 
-
 sUIA = sort(U1s[,1],index.return=T)
 sUFA = sort(U1s[,2],index.return=T)
-
 
 dev.new(width=12,height=6)
 par(mfrow=c(1,2))

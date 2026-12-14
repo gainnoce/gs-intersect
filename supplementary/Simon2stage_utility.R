@@ -27,7 +27,7 @@ pa = 0.5
 ep1 = 0.05                                            # FP error
 ep2 = c(0.01,0.05,seq(0.1,0.7,0.02))    # FN error
 pwr = 1-ep2
-nmax = 150
+nmax = 500
 
 lep2 = length(ep2)
 N_IA = rep(NA,lep2)
@@ -65,14 +65,17 @@ ep2 = ep2[ss$ix]
 cv_FA = cv_FA[ss$ix]
 cv_FA = round(cv_FA,3)
 
-u_FA_1 = plr*(cv_FA - pu)   # evidence precision (LR(+) i.e. posterior odds of H1 over H0 under perfect equipoise P(H1)/P(H0) = 1) 
+gam = 1
+dlt = 1
+
+u_FA_1 = (plr^gam)*((cv_FA - pu)^dlt)   # evidence precision (LR(+) i.e. posterior odds of H1 over H0 under perfect equipoise P(H1)/P(H0) = 1) 
 		                # times minimal magnitude of effect associated with + outcome
 
 wM_1 = which(u_FA_1==max(u_FA_1))
 sU1 = sort(u_FA_1,index.return=T)
 
-OCs = c(pu,pa,ep1,pwr[wM_1],N_FA[wM_1],cv_FA[wM_1] - pu)
-# print(OCs) 
+OCs = c(pu,pa,ep1,pwr[wM_1],N_FA[wM_1],cv_FA[wM_1] - pu,u_FA_1[wM_1])
+print(OCs) 
 #example:
 #.     LRV.  target.  alpha. power N_FA.  min_delta_ORR
 #[1]   0.30    0.50     0.05     0.84    45.00       0.10
@@ -81,8 +84,31 @@ OCs = c(pu,pa,ep1,pwr[wM_1],N_FA[wM_1],cv_FA[wM_1] - pu)
 #[1]   0.300  0.400   0.100   0.790 109.000    0.049
 #[1]   0.300  0.600   0.050   0.760 15.000      0.167
 #[1]   0.300  0.600   0.100   0.820 14.000      0.129
+#
+#[1]  0.500  0.800  0.050  0.780 18.000  0.167
+#[1]  0.500  0.700  0.050  0.860  50.00   0.10  1.72
+#[1]  0.500  0.600  0.050  0.820 186.00  0.0540   0.8856
 
 ph2simon(pu, pa, ep1, 1-pwr[wM_1], nmax)
+
+# gam = 2, dlt = 1
+#Unacceptable response rate:  0.3 
+#Desirable response rate:  0.5 
+#Error rates: alpha =  0.05 ; beta =  0.05 
+#
+#          r1 n1  r  n EN(p0) PET(p0)   qLo   qHi
+#Minimax    11 36 26 67  48.12  0.6091 0.611 1.000
+#Admissible 13 39 26 68  46.55  0.7397 0.285 0.611
+#Optimal    11 34 27 71  45.35  0.6932 0.000 0.285
+
+#gam = 1.5
+#dlt =1
+#Unacceptable response rate:  0.3 
+#Desirable response rate:  0.5 
+#Error rates: alpha =  0.05 ; beta =  0.16 
+#        r1 n1  r  n EN(p0) PET(p0)   qLo   qHi
+#Minimax  6 20 17 42  28.62  0.6080 0.236 1.000
+#Optimal  6 19 18 45  27.70  0.6655 0.000 0.236
 
 # Simon 2-stage Phase II design 
 #

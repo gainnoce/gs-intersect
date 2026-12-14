@@ -9,7 +9,26 @@ export interface IAStageResult {
   maturity?: number;   // events / N total
 }
 
-export interface DesignInputs {
+// Exponents in the design utility U = PLR^γ × MB^δ (paper eq. 3); both default to 1.
+// Named gam/dlt because `gamma` is already gsSurv's enrolment-rate argument.
+export interface UtilityWeights {
+  gam: number;
+  dlt: number;
+}
+
+const weightsToParams = (p: URLSearchParams, w: UtilityWeights) => {
+  p.set("gam", String(w.gam));
+  p.set("dlt", String(w.dlt));
+};
+
+const paramsToWeights = (params: URLSearchParams): UtilityWeights => ({
+  gam: parseFloat(params.get("gam") ?? "1"),
+  dlt: parseFloat(params.get("dlt") ?? "1"),
+});
+
+const WEIGHT_CSV_HEADERS = ["gamma (PLR weight)", "delta (MB weight)"];
+
+export interface DesignInputs extends UtilityWeights {
   k: number;
   alpha: number;
   timing: number[];   // length k-1; [0.7] for k=2, [0.5, 0.7] for k=3, etc.
@@ -61,6 +80,7 @@ export function inputsToParams(inputs: DesignInputs): URLSearchParams {
   p.set("R",       inputs.R.join(","));
   p.set("sfu",     inputs.sfu);
   p.set("sfl",     inputs.sfl);
+  weightsToParams(p, inputs);
   return p;
 }
 
@@ -80,6 +100,7 @@ export function paramsToInputs(params: URLSearchParams): DesignInputs | null {
     R:       parseArr(params.get("R") ?? "2,2,2,12"),
     sfu:     params.get("sfu") ?? "sfLDOF",
     sfl:     params.get("sfl") ?? "sfLDOF",
+    ...paramsToWeights(params),
   };
 }
 
@@ -176,11 +197,15 @@ median_soc <- ${inputs.medianC}
 lambda_soc <- 1 / median_soc
 HR         <- ${inputs.hr}
 
-gamma  <- ${fmtVec(inputs.gamma)}      # enrollment rates
+gamma  <- ${fmtVec(inputs.gamma)}      # enrollment rates (gsSurv argument, not the utility exponent)
 R      <- ${fmtVec(inputs.R)}          # enrollment durations
 minfup <- ${inputs.minfup}
 T      <- sum(R) + minfup
 ratio  <- 1
+
+# Design utility U = LR(+)^gam * (1 - HR CV)^dlt
+gam <- ${inputs.gam}   # exponent on LR(+) (power weight)
+dlt <- ${inputs.dlt}   # exponent on 1 - HR CV (minimum detectable benefit weight)
 
 # ── Power sweep ───────────────────────────────────────────────────────────────
 
@@ -217,7 +242,7 @@ for (i in 1:lpwr) {
     fp_j   <- as.numeric(tgS[row_n,  3])
     cv_j   <- as.numeric(tgS[row_cv, 3])
     cpwr_j <- as.numeric(tgS[row_pw, 3])
-    U1s[i, j] <- (1 - cv_j) * (cpwr_j / (2 * fp_j))
+    U1s[i, j] <- ((1 - cv_j)^dlt) * ((cpwr_j / (2 * fp_j))^gam)
     if (j == k) Ne_FA[i] <- as.integer(strsplit(tgS[row_cv, 1], ":")[[1]][2])
   }
 }
@@ -233,12 +258,12 @@ for (j in seq_len(k)) {
   }
   cat(sprintf("  Power:    %.1f%%\\n", pwr_seq[wM] * 100))
   cat(sprintf("  N total:  %d\\n",     Ns[wM]))
-  cat(sprintf("  Utility:  %.4f\\n",   U1s[wM, j]))
+  cat(sprintf("  Utility:  %.6g\\n",   U1s[wM, j]))
 }
 
-# ── Expected values from GS-Intersect ─────────────────────────────────────────
-# Optimal IA → Power: ${response.optimal_IA.power}%, N: ${response.optimal_IA.N}, Events: ${response.optimal_IA.events_IA}, CV: ${response.optimal_IA.cv_IA.toFixed(4)}, Utility: ${response.optimal_IA.utility_IA.toFixed(4)}
-# Optimal FA → Power: ${response.optimal_FA.power}%, N: ${response.optimal_FA.N}, Events: ${response.optimal_FA.events_FA}, CV: ${response.optimal_FA.cv_FA.toFixed(4)}, Utility: ${response.optimal_FA.utility_FA.toFixed(4)}
+# ── Expected values from GS-Intersect (gam = ${inputs.gam}, dlt = ${inputs.dlt}) ──────────────────
+# Optimal IA → Power: ${response.optimal_IA.power}%, N: ${response.optimal_IA.N}, Events: ${response.optimal_IA.events_IA}, CV: ${response.optimal_IA.cv_IA.toFixed(4)}, Utility: ${response.optimal_IA.utility_IA}
+# Optimal FA → Power: ${response.optimal_FA.power}%, N: ${response.optimal_FA.N}, Events: ${response.optimal_FA.events_FA}, CV: ${response.optimal_FA.cv_FA.toFixed(4)}, Utility: ${response.optimal_FA.utility_FA}
 `;
 
   const blob = new Blob([script], { type: "text/plain" });
@@ -250,14 +275,14 @@ for (j in seq_len(k)) {
   URL.revokeObjectURL(url);
 }
 
-export function exportCSV(results: DesignResult[], k = 2): void {
+export function exportCSV(results: DesignResult[], k: number, w: UtilityWeights): void {
   const numIAs = k - 1;
   const iaHeaders = Array.from({ length: numIAs }, (_, j) =>
     numIAs === 1
       ? ["Events IA", "CV IA", "Utility IA"]
       : [`Events IA${j + 1}`, `CV IA${j + 1}`, `Utility IA${j + 1}`]
   ).flat();
-  const headers = ["Power (%)", "N Total", ...iaHeaders, "Events FA", "CV FA", "Utility FA"];
+  const headers = ["Power (%)", "N Total", ...iaHeaders, "Events FA", "CV FA", "Utility FA", ...WEIGHT_CSV_HEADERS];
 
   const rows = results.map((r) => {
     const iaCols = Array.from({ length: numIAs }, (_, j) => [
@@ -265,7 +290,7 @@ export function exportCSV(results: DesignResult[], k = 2): void {
       r.ia_stages?.[j]?.cv      ?? r.cv_IA,
       r.ia_stages?.[j]?.utility ?? r.utility_IA,
     ]).flat();
-    return [r.power, r.N, ...iaCols, r.events_FA, r.cv_FA, r.utility_FA];
+    return [r.power, r.N, ...iaCols, r.events_FA, r.cv_FA, r.utility_FA, w.gam, w.dlt];
   });
   const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
@@ -279,7 +304,7 @@ export function exportCSV(results: DesignResult[], k = 2): void {
 
 // ── Difference Between Proportions ────────────────────────────────────────────
 
-export interface DiffProportionsInputs {
+export interface DiffProportionsInputs extends UtilityWeights {
   p_soc: number;
   p_inv: number;
   alpha: number;
@@ -327,15 +352,17 @@ export async function runDiffProportions(inputs: DiffProportionsInputs): Promise
   };
 }
 
-export function exportDiffProportionsCSV(results: DiffProportionsResult[]): void {
-  const headers = ["N (per arm)", "Total N", "Power (%)", "LR+", "MB (ORR diff)", "Utility"];
+export function exportDiffProportionsCSV(results: DiffProportionsResult[], w: UtilityWeights): void {
+  const headers = ["N (per arm)", "Total N", "Power (%)", "LR+", "MB (ORR diff)", "Utility", ...WEIGHT_CSV_HEADERS];
   const rows = results.map(r => [
     r.n,
     r.n * 2,
     r.power.toFixed(2),
     r.lr.toFixed(4),
     (r.mb * 100).toFixed(4),
-    r.utility.toFixed(6),
+    r.utility,
+    w.gam,
+    w.dlt,
   ]);
   const csv = [headers, ...rows].map(r => r.join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
@@ -347,8 +374,8 @@ export function exportDiffProportionsCSV(results: DiffProportionsResult[]): void
   URL.revokeObjectURL(url);
 }
 
-export function exportPairedCSV(results: PairedResult[]): void {
-  const headers = ["N", "Power Z (%)", "Power T (%)", "LR+ Z", "LR+ T", "MB Z", "MB T", "Utility Z", "Utility T"];
+export function exportPairedCSV(results: PairedResult[], w: UtilityWeights): void {
+  const headers = ["N", "Power Z (%)", "Power T (%)", "LR+ Z", "LR+ T", "MB Z", "MB T", "Utility Z", "Utility T", ...WEIGHT_CSV_HEADERS];
   const rows = results.map(r => [
     r.n,
     r.power_z.toFixed(4),
@@ -357,8 +384,10 @@ export function exportPairedCSV(results: PairedResult[]): void {
     r.lr_t.toFixed(4),
     r.mb_z.toFixed(6),
     r.mb_t.toFixed(6),
-    r.utility_z.toFixed(6),
-    r.utility_t.toFixed(6),
+    r.utility_z,
+    r.utility_t,
+    w.gam,
+    w.dlt,
   ]);
   const csv = [headers, ...rows].map(r => r.join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
@@ -372,7 +401,7 @@ export function exportPairedCSV(results: PairedResult[]): void {
 
 // ── Simon 2-Stage ─────────────────────────────────────────────────────────────
 
-export interface SimonInputs {
+export interface SimonInputs extends UtilityWeights {
   pu:   number;
   pa:   number;
   ep1:  number;
@@ -412,6 +441,7 @@ export function simonInputsToParams(inputs: SimonInputs): URLSearchParams {
   p.set("pa",   String(inputs.pa));
   p.set("ep1",  String(inputs.ep1));
   p.set("nmax", String(inputs.nmax));
+  weightsToParams(p, inputs);
   return p;
 }
 
@@ -422,6 +452,7 @@ export function simonParamsToInputs(params: URLSearchParams): SimonInputs | null
     pa:   parseFloat(params.get("pa")  ?? "0.5"),
     ep1:  parseFloat(params.get("ep1") ?? "0.1"),
     nmax: parseInt(params.get("nmax")  ?? "150"),
+    ...paramsToWeights(params),
   };
 }
 
@@ -483,9 +514,13 @@ pa   <- ${inputs.pa}     # target response rate (H1)
 ep1  <- ${inputs.ep1}    # type I error (alpha)
 nmax <- ${inputs.nmax}   # maximum sample size
 
-# ── Power sweep ───────────────────────────────────────────────────────────────
+# Design utility U = PLR^gam * (CV_FA - pu)^dlt
+gam  <- ${inputs.gam}    # exponent on PLR = power / alpha (power weight)
+dlt  <- ${inputs.dlt}    # exponent on CV_FA - pu (minimum detectable benefit weight)
 
-ep2_seq <- c(0.01, seq(0.05, 0.95, 0.05), 0.99)
+# ── Power sweep (same 43 levels as GS-Intersect) ──────────────────────────────
+
+ep2_seq <- c(0.01, 0.05, seq(0.1, 0.5, 0.01))
 lep2    <- length(ep2_seq)
 
 utility <- rep(NA, lep2)
@@ -500,17 +535,17 @@ for (j in seq_len(lep2)) {
   r            <- out[opt_row, 3]; n <- out[opt_row, 4]
   cv_fa[j]     <- r / n
   n_fa[j]      <- n
-  utility[j]   <- (pwr / ep1) * (cv_fa[j] - pu)
+  utility[j]   <- ((pwr / ep1)^gam) * ((cv_fa[j] - pu)^dlt)
 }
 
 wM <- which.max(utility)
 cat(sprintf("Optimal power:   %.1f%%\\n", (1 - ep2_seq[wM]) * 100))
 cat(sprintf("Optimal N:       %d\\n",     n_fa[wM]))
 cat(sprintf("Optimal CV_FA:   %.4f\\n",   cv_fa[wM]))
-cat(sprintf("Optimal utility: %.4f\\n",   utility[wM]))
+cat(sprintf("Optimal utility: %.6g\\n",   utility[wM]))
 
-# ── Expected from GS-Intersect ────────────────────────────────────────────────
-# Optimal -> Power: ${optimal.power}%, N: ${optimal.n}, CV_FA: ${optimal.cv_fa.toFixed(4)}, Utility: ${optimal.utility.toFixed(4)}
+# ── Expected from GS-Intersect (gam = ${inputs.gam}, dlt = ${inputs.dlt}) ─────────────────────────
+# Optimal -> Power: ${optimal.power}%, N: ${optimal.n}, CV_FA: ${optimal.cv_fa.toFixed(4)}, Utility: ${optimal.utility}
 `;
   const blob = new Blob([script], { type: "text/plain" });
   const url  = URL.createObjectURL(blob);
@@ -522,7 +557,7 @@ cat(sprintf("Optimal utility: %.4f\\n",   utility[wM]))
 
 // ── Paired Z/T Test ───────────────────────────────────────────────────────────
 
-export interface PairedInputs {
+export interface PairedInputs extends UtilityWeights {
   mu_D:  number;
   sigma: number;
   alpha: number;
@@ -580,15 +615,15 @@ export async function runPaired(inputs: PairedInputs): Promise<PairedResponse> {
   };
 }
 
-export function exportSimonCSV(results: SimonResult[]): void {
+export function exportSimonCSV(results: SimonResult[], w: UtilityWeights): void {
   const headers = [
     "Power (%)", "N1", "r1", "CV1", "N", "r", "CV_FA",
-    "Utility", "EN0", "P(stop|H0) %", "Minimax N", "Minimax CV_FA",
+    "Utility", "EN0", "P(stop|H0) %", "Minimax N", "Minimax CV_FA", ...WEIGHT_CSV_HEADERS,
   ];
   const rows = results.map(r => [
     r.power, r.n1, r.r1, r.cv_ia.toFixed(4), r.n, r.r, r.cv_fa.toFixed(4),
-    r.utility.toFixed(4), r.en0.toFixed(2), (r.p_early_stop * 100).toFixed(2),
-    r.minimax_n, r.minimax_cv_fa.toFixed(4),
+    r.utility, r.en0.toFixed(2), (r.p_early_stop * 100).toFixed(2),
+    r.minimax_n, r.minimax_cv_fa.toFixed(4), w.gam, w.dlt,
   ]);
   const csv  = [headers, ...rows].map(row => row.join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });

@@ -35,10 +35,12 @@ Sweeps 11 power levels (50–99%) using `gsDesign::gsSurv()` and returns utility
 | `medianC` | number | 12 | Median survival in control arm (months) |
 | `eta` | number | 0.05 | Dropout rate |
 | `minfup` | number | 24 | Minimum follow-up (months) |
-| `gamma` | number[] | [2.5,5,7.5,10] | Enrollment rates |
+| `gamma` | number[] | [2.5,5,7.5,10] | Enrollment rates (gsSurv argument, not the utility exponent) |
 | `R` | number[] | [2,2,2,12] | Enrollment period durations |
 | `sfu` | string | "sfLDOF" | Upper spending function name |
 | `sfl` | string | "sfLDOF" | Lower spending function name |
+| `gam` | number | 1 | Utility exponent γ on LR(+) (> 0) |
+| `dlt` | number | 1 | Utility exponent δ on the minimum detectable benefit (> 0) |
 
 **Response:**
 
@@ -78,7 +80,7 @@ Sweeps 11 power levels (50–99%) using `gsDesign::gsSurv()` and returns utility
 }
 ```
 
-**Utility formula:** `U = (1 − CV) × LR(+)` where `LR(+) = cumulative_power / alpha_spent`  
+**Utility formula:** `U = LR(+)^γ × (1 − CV)^δ` where `LR(+) = cumulative_power / alpha_spent`  
 `alpha_spent = 2 × false_positive_rate` (two-sided)
 
 ---
@@ -97,6 +99,8 @@ Sweeps 43 power levels using `clinfun::ph2simon()` and returns optimal and minim
 | `pa` | number | 0.50 | Target response rate (H₁) |
 | `ep1` | number | 0.10 | Type I error (α) |
 | `nmax` | integer | 150 | Maximum total sample size |
+| `gam` | number | 1 | Utility exponent γ on LR(+) (> 0) |
+| `dlt` | number | 1 | Utility exponent δ on CV_FA − p₀ (> 0) |
 
 **Response:**
 
@@ -126,7 +130,9 @@ Sweeps 43 power levels using `clinfun::ph2simon()` and returns optimal and minim
 
 **Optimal design:** minimises expected N under H₀ (`EN(p0)`) — `ph2simon` row with `min(out[,5])`  
 **Minimax design:** minimises maximum N — `ph2simon` row with `min(out[,4])`  
-**Utility formula:** `U = LR(+) × (CV_FA − p₀)` where `LR(+) = power / α`
+**Utility formula:** `U = LR(+)^γ × (CV_FA − p₀)^δ` where `LR(+) = power / α`
+
+All four POST endpoints (`/optimize`, `/simon`, `/paired`, `/diff-proportions`) accept `gam` and `dlt` (default 1, the paper's γ = δ = 1). Utilities are returned to 6 significant figures.
 
 ---
 

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, ImageDown } from "lucide-react";
 import type { PairedResult, PairedInputs } from "@/lib/api";
+import { formatNum, isDefaultWeights, utilityFormula, weightsLabel } from "@/lib/utils";
 
 const Plot = dynamic(() => import("react-plotly.js"), { ssr: false });
 
@@ -222,9 +223,9 @@ function Panel({ ns, yZ, yT, optZ, optT, powerZ, powerT, valZ, valT, metricLabel
     <div className="rounded-xl border border-az-light-platinum bg-white shadow-sm overflow-hidden">
       <div className="flex items-center px-4 pt-2.5 pb-0.5">
         <span className="text-[10px] text-az-platinum whitespace-nowrap ml-auto">
-          Opt Z: N={optZ} · {powerZ.toFixed(1)}% · {metricLabel} {valZ.toFixed(valDecimals)}
+          Opt Z: N={optZ} · {powerZ.toFixed(1)}% · {metricLabel} {formatNum(valZ, valDecimals)}
           {" · "}
-          T: N={optT} · {powerT.toFixed(1)}% · {valT.toFixed(valDecimals)}
+          T: N={optT} · {powerT.toFixed(1)}% · {formatNum(valT, valDecimals)}
         </span>
       </div>
       <div style={{ height: "320px" }}>
@@ -266,6 +267,7 @@ export function PairedChart({ results, optimal_z, optimal_t, inputs }: Props) {
   const utlT = results.map(r => r.utility_t);
 
   const pngBase = `μ_D=${inputs.mu_D} σ=${inputs.sigma} α=${inputs.alpha}`;
+  const utilPngBase = isDefaultWeights(inputs) ? pngBase : `${pngBase} ${weightsLabel(inputs)}`;
 
   return (
     <div className="grid grid-cols-3 gap-3">
@@ -300,10 +302,10 @@ export function PairedChart({ results, optimal_z, optimal_t, inputs }: Props) {
         powerZ={optimal_z.power_z} powerT={optimal_t.power_t}
         valZ={optimal_z.utility_z} valT={optimal_t.utility_t}
         metricLabel="U" valDecimals={2}
-        yTitle="Utility = LR+ × MB"
-        hoverFmt=".4f"
+        yTitle={`Utility = ${utilityFormula(inputs, "LR+", "MB", true)}`}
+        hoverFmt=".5~g"
         filename="paired-utility.png"
-        pngTitle={`Design Utility · ${pngBase}`}
+        pngTitle={`Design Utility · ${utilPngBase}`}
         showVlines={true}
       />
     </div>

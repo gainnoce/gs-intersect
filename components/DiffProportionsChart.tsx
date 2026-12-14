@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, ImageDown } from "lucide-react";
 import type { DiffProportionsResult, DiffProportionsInputs } from "@/lib/api";
+import { formatNum, isDefaultWeights, utilityFormula, weightsLabel } from "@/lib/utils";
 
 const Plot = dynamic(() => import("react-plotly.js"), { ssr: false });
 
@@ -166,7 +167,7 @@ function Panel({ ns, yVals, optN, optPower, optVal, metricLabel, valDecimals,
     <div className="rounded-xl border border-az-light-platinum bg-white shadow-sm overflow-hidden">
       <div className="flex items-center px-4 pt-2.5 pb-0.5">
         <span className="text-[10px] text-az-platinum whitespace-nowrap ml-auto">
-          Opt: N={optN} per arm · {optPower.toFixed(1)}% · {metricLabel} {optVal.toFixed(valDecimals)}
+          Opt: N={optN} per arm · {optPower.toFixed(1)}% · {metricLabel} {formatNum(optVal, valDecimals)}
         </span>
       </div>
       <div style={{ height: "320px" }}>
@@ -204,6 +205,7 @@ export function DiffProportionsChart({ results, optimal, inputs }: Props) {
   const utlVals = results.map(r => r.utility);
 
   const pngBase = `p_SOC=${inputs.p_soc} p_INV=${inputs.p_inv} α=${inputs.alpha}`;
+  const utilPngBase = isDefaultWeights(inputs) ? pngBase : `${pngBase} ${weightsLabel(inputs)}`;
 
   return (
     <div className="grid grid-cols-3 gap-3">
@@ -230,10 +232,10 @@ export function DiffProportionsChart({ results, optimal, inputs }: Props) {
         ns={ns} yVals={utlVals}
         optN={optimal.n} optPower={optimal.power} optVal={optimal.utility}
         metricLabel="U" valDecimals={4}
-        yTitle="Utility = LR+ × MB"
-        hoverFmt=".4f"
+        yTitle={`Utility = ${utilityFormula(inputs, "LR+", "MB", true)}`}
+        hoverFmt=".5~g"
         filename="diff-prop-utility.png"
-        pngTitle={`Design Utility · ${pngBase}`}
+        pngTitle={`Design Utility · ${utilPngBase}`}
         showVline={true}
       />
     </div>

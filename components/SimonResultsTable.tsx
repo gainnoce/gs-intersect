@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportSimonRScript, exportSimonCSV } from "@/lib/api";
 import type { SimonResult, SimonInputs } from "@/lib/api";
+import { formatNum } from "@/lib/utils";
 import { FileCode2, Table2 } from "lucide-react";
 
 interface Props {
@@ -40,7 +41,7 @@ export function SimonResultsTable({ results, optimal, inputs }: Props) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportSimonCSV(results)}
+            onClick={() => exportSimonCSV(results, inputs)}
             className="border-az-platinum text-az-graphite hover:text-az-mulberry hover:border-az-mulberry gap-1.5 bg-white text-xs h-7"
           >
             <Table2 className="w-3 h-3" />
@@ -91,7 +92,7 @@ export function SimonResultsTable({ results, optimal, inputs }: Props) {
                   <TableCell className="px-3 py-1.5 text-xs text-az-graphite">{r.r}</TableCell>
                   <TableCell className="px-3 py-1.5 text-xs text-az-graphite">{r.cv_fa.toFixed(4)}</TableCell>
                   <TableCell className={`px-3 py-1.5 text-xs font-semibold ${opt ? "text-az-mulberry" : "text-az-graphite"}`}>
-                    {r.utility.toFixed(4)}
+                    {formatNum(r.utility)}
                   </TableCell>
                   <TableCell className="px-3 py-1.5 text-xs text-az-graphite">{r.en0.toFixed(1)}</TableCell>
                   <TableCell className="px-3 py-1.5 text-xs text-az-graphite">{(r.p_early_stop * 100).toFixed(1)}%</TableCell>

@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { DiffProportionsResult, DiffProportionsInputs } from "@/lib/api";
+import { formatNum, utilityFormula, weightsLabel } from "@/lib/utils";
 
 const COLOR = "#003865";
 
@@ -44,7 +45,7 @@ export function DiffProportionsOptimalCard({ optimal, inputs, delta }: Props) {
             <StatItem label="Power"                    value={`${optimal.power.toFixed(1)}%`} />
             <StatItem label="LR+ = Power / α"          value={optimal.lr.toFixed(4)} />
             <StatItem label="Min detectable diff (MB)" value={`${(optimal.mb * 100).toFixed(2)}%`} />
-            <StatItem label="Utility (LR+ × MB)"       value={optimal.utility.toFixed(4)} />
+            <StatItem label={`Utility (${utilityFormula(inputs)})`} value={formatNum(optimal.utility)} />
           </div>
         </CardContent>
       </Card>
@@ -55,6 +56,7 @@ export function DiffProportionsOptimalCard({ optimal, inputs, delta }: Props) {
         {" · "} p_SOC = <span className="text-az-graphite font-medium">{(inputs.p_soc * 100).toFixed(0)}%</span>
         {" · "} p_INV = <span className="text-az-graphite font-medium">{(inputs.p_inv * 100).toFixed(0)}%</span>
         {" · "} α = <span className="text-az-graphite font-medium">{inputs.alpha}</span>
+        {" · "} <span className="text-az-graphite font-medium">{weightsLabel(inputs)}</span>
       </p>
     </div>
   );

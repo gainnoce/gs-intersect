@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Table2 } from "lucide-react";
 import type { DiffProportionsResult, DiffProportionsInputs } from "@/lib/api";
 import { exportDiffProportionsCSV } from "@/lib/api";
+import { formatNum } from "@/lib/utils";
 
 const COLOR = "#003865";
 
@@ -16,7 +17,7 @@ interface Props {
 
 const thClass = "text-[10px] text-az-graphite font-semibold uppercase tracking-wide px-3 py-2 whitespace-nowrap";
 
-export function DiffProportionsResultsTable({ results, optimal }: Props) {
+export function DiffProportionsResultsTable({ results, optimal, inputs }: Props) {
   const headers = ["N (per arm)", "Total N", "Power %", "LR+", "MB (ORR diff)", "Utility"];
 
   return (
@@ -27,7 +28,7 @@ export function DiffProportionsResultsTable({ results, optimal }: Props) {
         </h3>
         <Button
           variant="outline" size="sm"
-          onClick={() => exportDiffProportionsCSV(results)}
+          onClick={() => exportDiffProportionsCSV(results, inputs)}
           className="border-az-platinum text-az-graphite hover:text-az-mulberry hover:border-az-mulberry gap-1.5 bg-white text-xs h-7"
         >
           <Table2 className="w-3 h-3" /> Export CSV
@@ -73,7 +74,7 @@ export function DiffProportionsResultsTable({ results, optimal }: Props) {
                     {(r.mb * 100).toFixed(2)}%
                   </TableCell>
                   <TableCell className={cellClass} style={isOpt ? { color: COLOR } : undefined}>
-                    {r.utility.toFixed(4)}
+                    {formatNum(r.utility)}
                   </TableCell>
                 </TableRow>
               );
