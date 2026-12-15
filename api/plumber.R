@@ -368,8 +368,9 @@ function(req) {
 # gam/dlt are the paper's γ/δ exponents in U = PLR^γ × MB^δ (named to avoid
 # clashing with gsSurv's `gamma` enrolment rates and the response's `delta` effect size).
 parse_utility_weights <- function(body) {
-  gam <- as.numeric(body$gam %||% 1)
-  dlt <- as.numeric(body$dlt %||% 1)
+  # [[ ]] not $: body$gam would partially match the /optimize enrolment-rate field `gamma`
+  gam <- as.numeric(body[["gam"]] %||% 1)
+  dlt <- as.numeric(body[["dlt"]] %||% 1)
   if (length(gam) != 1 || length(dlt) != 1 ||
       !is.finite(gam) || !is.finite(dlt) || gam <= 0 || dlt <= 0) {
     stop("Utility weights gam and dlt must be positive numbers")
