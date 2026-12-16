@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <h1 className="text-2xl font-bold text-az-navy mb-1" style={{ fontFamily: "var(--font-heading)" }}>
           Privacy Policy
         </h1>
-        <p className="text-xs text-az-platinum mb-8">Last updated: July 2026</p>
+        <p className="text-xs text-az-platinum mb-8">Last updated: December 2026</p>
 
         <div className="space-y-8 text-sm text-az-graphite leading-relaxed">
 
@@ -59,12 +59,28 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-sm font-semibold text-az-navy mb-2" style={{ fontFamily: "var(--font-heading)" }}>
-              4. Cookies and Tracking
+              4. Cookies and Usage Analytics
             </h2>
             <p>
-              GS-Intersect does not use cookies, analytics trackers, or any
-              client-side tracking technology. No browsing behaviour or usage data is
-              collected.
+              GS-Intersect does not use cookies. To understand how the tool is used, we
+              collect anonymous, aggregated usage statistics with{" "}
+              <strong>Vercel Web Analytics</strong>: the number of visits, the pages viewed,
+              the referring website, browser, operating system and device type, and the
+              visitor&apos;s country, which is derived from the IP address of the request.
+            </p>
+            <p className="mt-2">
+              Visitors are counted using an anonymous identifier derived from the request,
+              which resets every 24 hours and cannot be used to recognise you across days or
+              across other websites. We do not receive or store IP addresses, and page
+              addresses are recorded without their query parameters, so design parameters
+              contained in shared links are never sent to the analytics service. We only see
+              aggregate figures, which are used solely to understand usage of the tool and
+              are not sold or shared. See{" "}
+              <a href="https://vercel.com/docs/analytics/privacy-policy" className="text-az-mulberry hover:underline" target="_blank" rel="noopener noreferrer">
+                Vercel Web Analytics Privacy and Compliance
+              </a>{" "}
+              for details. Usage statistics can be blocked with standard content-blocking
+              browser extensions without affecting the tool.
             </p>
           </section>
 
@@ -74,8 +90,9 @@ export default function PrivacyPage() {
             </h2>
             <p>
               The tool is hosted on <strong>Vercel</strong> (frontend) and{" "}
-              <strong>Render</strong> (computation API). These providers may process
-              connection-level data as described in their respective privacy policies:
+              <strong>Render</strong> (computation API), and usage statistics are provided by
+              Vercel Web Analytics. These providers may process connection-level data as
+              described in their respective privacy policies:
             </p>
             <ul className="list-disc list-inside mt-2 space-y-1 text-az-graphite">
               <li>
@@ -96,8 +113,9 @@ export default function PrivacyPage() {
               6. Your Rights
             </h2>
             <p>
-              Because GS-Intersect does not collect or store personal data, there is
-              no personal data held about you to access, correct, or delete. If you have
+              GS-Intersect only has access to anonymous, aggregated usage statistics and does
+              not store personal data, so there is no personal data held about you to access,
+              correct, or delete. If you have
               questions about data handling by the underlying hosting providers, please
               refer to their policies linked above.
             </p>

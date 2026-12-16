@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/NavBar";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import "./globals.css";
 
 // Self-hosted (latin variable fonts from Google Fonts): next/font/google fetches at build
@@ -50,6 +51,7 @@ export default function RootLayout({
             </div>
           </footer>
         </TooltipProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );
